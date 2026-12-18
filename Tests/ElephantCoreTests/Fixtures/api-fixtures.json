@@ -1,0 +1,144 @@
+{
+  "fixtureOnly": true,
+  "areas": [
+    {
+      "code": "sillim",
+      "name": "신림권"
+    },
+    {
+      "code": "bongcheon",
+      "name": "봉천권"
+    }
+  ],
+  "feedByArea": {
+    "sillim": {
+      "items": [
+        {
+          "id": "demo-003",
+          "area": "sillim",
+          "authorName": "도림천집",
+          "body": "도림천 산책길에 물웅덩이가 있어요. 자전거는 내려서 지나가면 좋아요.",
+          "createdAt": "2027-01-29T10:40:00Z",
+          "image_path": null
+        },
+        {
+          "id": "demo-002",
+          "area": "sillim",
+          "authorName": "시장앞",
+          "body": "신림역 근처에 아침 일찍 문 여는 카페가 있을까요?",
+          "createdAt": "2027-01-29T10:30:00Z",
+          "image_path": null
+        }
+      ]
+    },
+    "bongcheon": {
+      "items": [
+        {
+          "id": "demo-001",
+          "area": "bongcheon",
+          "authorName": "파란우산",
+          "body": "봉천역 근처에 우산 수리 맡길 만한 곳을 찾고 있어요.",
+          "createdAt": "2027-01-29T10:20:00Z",
+          "image_path": null
+        }
+      ]
+    }
+  },
+  "emptyFeed": {
+    "items": []
+  },
+  "createText": {
+    "request": {
+      "area": "sillim",
+      "body": "도림천 산책길에 물웅덩이가 있어요. 자전거는 내려서 지나가면 좋아요."
+    },
+    "status": 201,
+    "response": {
+      "id": "demo-003",
+      "area": "sillim",
+      "authorName": "도림천집",
+      "body": "도림천 산책길에 물웅덩이가 있어요. 자전거는 내려서 지나가면 좋아요.",
+      "createdAt": "2027-01-29T10:40:00Z",
+      "image_path": null
+    }
+  },
+  "createPhoto": {
+    "status": 201,
+    "response": {
+      "id": "demo-004",
+      "area": "sillim",
+      "authorName": "저녁산책",
+      "body": "산책길 계단 앞에 물이 고여 있어요. 옆길로 돌아갈 수 있어요.",
+      "createdAt": "2027-01-29T10:50:00Z",
+      "image_path": "/posts/demo-004/image"
+    }
+  },
+  "errors": {
+    "invalidBody": {
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "INVALID_BODY",
+          "message": "본문은 10~140자로 입력해 주세요.",
+          "requestId": "fixture-request-01"
+        }
+      }
+    }
+  },
+  "body_cases": [
+    {
+      "name": "blank",
+      "input": "\t 　",
+      "expectedCount": 0,
+      "valid": false
+    },
+    {
+      "name": "min-minus-one",
+      "input": "가가가가가가가가가",
+      "expectedCount": 9,
+      "valid": false
+    },
+    {
+      "name": "min",
+      "input": "가가가가가가가가가가",
+      "expectedCount": 10,
+      "valid": true
+    },
+    {
+      "name": "max",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+      "expectedCount": 140,
+      "valid": true
+    },
+    {
+      "name": "max-plus-one",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+      "expectedCount": 141,
+      "valid": false
+    },
+    {
+      "name": "trim-and-preserve-inner",
+      "input": "\t 가가가가가가가가 가　",
+      "expectedCount": 10,
+      "valid": true
+    },
+    {
+      "name": "single-emoji",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가🙂",
+      "expectedCount": 140,
+      "valid": true
+    },
+    {
+      "name": "emoji-with-skin-tone",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가👍🏽",
+      "expectedCount": 141,
+      "valid": false
+    },
+    {
+      "name": "normalize-hangul",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+      "expectedCount": 140,
+      "valid": true
+    }
+  ]
+}
