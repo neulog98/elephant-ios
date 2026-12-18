@@ -1,0 +1,159 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		000000000000000000000007 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "ElephantApp.swift";
+			sourceTree = "<group>";
+		};
+		000000000000000000000008 = {
+			isa = "PBXBuildFile";
+			fileRef = "000000000000000000000007";
+		};
+		000000000000000000000009 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "text.plist.xml";
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		000000000000000000000005 = {
+			isa = "PBXFileReference";
+			explicitFileType = "wrapper.application";
+			includeInIndex = 0;
+			path = "Elephant.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		000000000000000000000002 = {
+			isa = "PBXGroup";
+			children = ("000000000000000000000003", "000000000000000000000004", );
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 = {
+			isa = "PBXGroup";
+			children = ("000000000000000000000007", "000000000000000000000009", );
+			path = "App";
+			sourceTree = "<group>";
+		};
+		000000000000000000000004 = {
+			isa = "PBXGroup";
+			children = ("000000000000000000000005", );
+			name = "Products";
+			sourceTree = "<group>";
+		};
+		00000000000000000000000A = {
+			isa = "PBXSourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ("000000000000000000000008", );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000B = {
+			isa = "PBXFrameworksBuildPhase";
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000C = {
+			isa = "PBXResourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000006 = {
+			isa = "PBXNativeTarget";
+			buildConfigurationList = "00000000000000000000000D";
+			buildPhases = ("00000000000000000000000A", "00000000000000000000000B", "00000000000000000000000C", );
+			buildRules = ();
+			dependencies = ();
+			name = "Elephant";
+			packageProductDependencies = ();
+			productName = "Elephant";
+			productReference = "000000000000000000000005";
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000001 = {
+			isa = "PBXProject";
+			attributes = {
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = "00000000000000000000000E";
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "ko";
+			hasScannedForEncodings = 0;
+			knownRegions = ("ko", "en", "Base", );
+			mainGroup = "000000000000000000000002";
+			packageReferences = ();
+			productRefGroup = "000000000000000000000004";
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ("000000000000000000000006", );
+		};
+		00000000000000000000000F = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				SDKROOT = "iphoneos";
+				IPHONEOS_DEPLOYMENT_TARGET = "16.4";
+				SWIFT_VERSION = "5.0";
+				CLANG_ENABLE_MODULES = "YES";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+				ENABLE_TESTABILITY = "YES";
+			};
+		};
+		000000000000000000000010 = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				SDKROOT = "iphoneos";
+				IPHONEOS_DEPLOYMENT_TARGET = "16.4";
+				SWIFT_VERSION = "5.0";
+				CLANG_ENABLE_MODULES = "YES";
+				SWIFT_COMPILATION_MODE = "wholemodule";
+			};
+		};
+		000000000000000000000011 = {
+			isa = "XCBuildConfiguration";
+			name = "Debug";
+			buildSettings = {
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "App/Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.neulog98.elephant";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+		};
+		000000000000000000000012 = {
+			isa = "XCBuildConfiguration";
+			name = "Release";
+			buildSettings = {
+				CODE_SIGN_STYLE = "Automatic";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "App/Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.neulog98.elephant";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+		};
+		00000000000000000000000E = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ("00000000000000000000000F", "000000000000000000000010", );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+		00000000000000000000000D = {
+			isa = "XCConfigurationList";
+			buildConfigurations = ("000000000000000000000011", "000000000000000000000012", );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Release";
+		};
+	};
+	rootObject = "000000000000000000000001";
+}
