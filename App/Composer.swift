@@ -7,13 +7,13 @@ struct Composer: View {
     let area: Area
     let source: any PostStore
     @Binding var draft: String
-    @Binding var jpeg: Data?
+    @Binding var images: [Data]
     @Binding var uncertain: Bool
     @Binding var retryAfter: Date?
     let published: (Post) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var selection: PhotosPickerItem?
+    @State private var selection: [PhotosPickerItem] = []
     @State private var photoJob = UUID()
     @State private var importing = false
     @State private var sending = false
@@ -57,11 +57,11 @@ struct Composer: View {
                 }
                 .interactiveDismissDisabled(sending)
         }
-        .onChange(of: selection) { item in importPhoto(item) }
+        .onChange(of: selection) { items in importPhotos(items) }
         .onDisappear { photoJob = UUID() }
         .confirmationDialog("작성 중인 글을 버릴까요?", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("초안 버리기", role: .destructive) {
-                draft = ""; jpeg = nil; uncertain = false; dismiss()
+                draft = ""; images = []; uncertain = false; dismiss()
             }
         } message: {
             Text("이미 서버에 올라간 글은 삭제되지 않아요.")
@@ -90,19 +90,37 @@ struct Composer: View {
 
     private var photoControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let jpeg, let preview = PickerPhoto.display(jpeg) {
-                Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 10)).accessibilityLabel("선택한 사진 미리보기")
+            Text("사진 \(images.count)/\(MediaLimit.count)").font(.subheadline.weight(.semibold))
+            ForEach(images.indices, id: \.self) { index in
+                HStack(spacing: 10) {
+                    if let preview = PickerPhoto.display(images[index]) {
+                        Image(uiImage: preview).resizable().scaledToFill().frame(width: 64, height: 64)
+                            .clipped().clipShape(RoundedRectangle(cornerRadius: 8)).accessibilityHidden(true)
+                    }
+                    Text("사진 \(index + 1)").font(.subheadline)
+                    Spacer()
+                    Button {
+                        images.swapAt(index, index - 1)
+                    } label: { Image(systemName: "arrow.up").frame(minWidth: 44, minHeight: 44) }
+                        .accessibilityLabel("사진 \(index + 1)을 앞으로")
+                        .disabled(blocked || importing || index == 0)
+                    Button {
+                        images.swapAt(index, index + 1)
+                    } label: { Image(systemName: "arrow.down").frame(minWidth: 44, minHeight: 44) }
+                        .accessibilityLabel("사진 \(index + 1)을 뒤로")
+                        .disabled(blocked || importing || index == images.count - 1)
+                    Button(role: .destructive) {
+                        images.remove(at: index)
+                    } label: { Image(systemName: "trash").frame(minWidth: 44, minHeight: 44) }
+                        .accessibilityLabel("사진 \(index + 1) 삭제")
+                        .disabled(blocked || importing)
+                }.buttonStyle(.borderless)
             }
             HStack {
-                PhotosPicker(selection: $selection, matching: .images, preferredItemEncoding: .current) {
-                    Label(jpeg == nil ? "사진 추가" : "사진 바꾸기", systemImage: "photo")
-                }.buttonStyle(.bordered).disabled(blocked || importing)
-                if jpeg != nil {
-                    Button("제거", role: .destructive) {
-                        photoJob = UUID(); selection = nil; jpeg = nil; importing = false
-                    }.disabled(blocked || importing)
-                }
+                PhotosPicker(selection: $selection, maxSelectionCount: max(1, MediaLimit.count - images.count),
+                             selectionBehavior: .ordered, matching: .images, preferredItemEncoding: .current) {
+                    Label("사진 추가", systemImage: "photo")
+                }.buttonStyle(.bordered).disabled(blocked || importing || images.count >= MediaLimit.count)
                 if importing { ProgressView().accessibilityLabel("사진 불러오는 중") }
             }
         }
@@ -127,14 +145,22 @@ struct Composer: View {
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func importPhoto(_ item: PhotosPickerItem?) {
-        guard let item else { return }
+    private func importPhotos(_ items: [PhotosPickerItem]) {
+        guard !items.isEmpty, !blocked, !importing else { return }
+        let remaining = MediaLimit.count - images.count
+        guard items.count <= remaining else { selection = []; return }
         let job = UUID(); photoJob = job; importing = true; error = nil
         Task { @MainActor in
-            defer { if photoJob == job { importing = false; selection = nil } }
+            defer { if photoJob == job { importing = false; selection = [] } }
             do {
-                guard let photo = try await item.loadTransferable(type: PickerPhoto.self) else { throw PostFailure.invalidInput }
-                if photoJob == job { jpeg = photo.jpeg }
+                var incoming = [Data]()
+                for item in items {
+                    guard photoJob == job else { return }
+                    guard let photo = try await item.loadTransferable(type: PickerPhoto.self)
+                    else { throw PostFailure.invalidInput }
+                    incoming.append(photo.jpeg)
+                }
+                if photoJob == job { images.append(contentsOf: incoming) }
             } catch {
                 if photoJob == job { self.error = "사진을 읽지 못했어요. 기존 첨부는 그대로 남겨뒀어요." }
             }
@@ -154,12 +180,12 @@ struct Composer: View {
     private func send() {
         guard !blocked, !importing, PostBody.valid(draft), (retryAfter ?? .distantPast) <= Date() else { return }
         sending = true; error = nil
-        let text = draft, image = jpeg
+        let text = draft, attachments = images
         Task { @MainActor in
             defer { sending = false }
             do {
-                let post = try await source.publish(area: area, body: text, jpeg: image)
-                draft = ""; jpeg = nil
+                let post = try await source.publish(area: area, body: text, images: attachments)
+                draft = ""; images = []
                 published(post)
             } catch let failure as PostFailure {
                 switch failure {

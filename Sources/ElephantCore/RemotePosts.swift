@@ -25,10 +25,12 @@ public struct APIOrigin: Sendable {
         return part.url
     }
 
-    func image(id: String, path: String) -> URL? {
+    func image(id: String, path: String, at index: Int) -> URL? {
         guard (1...128).contains(id.utf8.count), id.utf8.allSatisfy({
             (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 95
-        }), path == "/posts/\(id)/image" else { return nil }
+        }), (0..<MediaLimit.count).contains(index),
+              path == "/posts/\(id)/images/\(index)" || (index == 0 && path == "/posts/\(id)/image")
+        else { return nil }
         var part = origin
         part.path = path
         return part.url
@@ -63,8 +65,8 @@ public struct RemotePosts: PostStore {
         } catch { throw PostFailure.unreachable }
     }
 
-    public func publish(area: Area, body: String, jpeg: Data?) async throws -> Post {
-        let request = try publishRequest(area: area, body: body, jpeg: jpeg)
+    public func publish(area: Area, body: String, images: [Data]) async throws -> Post {
+        let request = try publishRequest(area: area, body: body, images: images)
         do {
             let result = try await perform(request, status: 201, cap: 64 * 1024)
             let post = try ContractJSON.decoder().decode(Post.self, from: result.0)
@@ -79,27 +81,32 @@ public struct RemotePosts: PostStore {
         } catch { throw PostFailure.uncertain }
     }
 
-    public func image(for post: Post) async throws -> Data? {
-        guard let path = post.imagePath, let url = origin.image(id: post.id, path: path) else { return nil }
+    public func image(for post: Post, at index: Int) async throws -> Data? {
+        let paths = post.attachmentPaths
+        guard paths.indices.contains(index), let url = origin.image(id: post.id, path: paths[index], at: index)
+        else { return nil }
         let result = try await perform(request(url: url, accept: "image/jpeg"), status: 200, cap: MediaLimit.bytes)
         return result.1.mimeType?.lowercased() == "image/jpeg" && MediaLimit.isJPEG(result.0) ? result.0 : nil
     }
 
-    func publishRequest(area: Area, body: String, jpeg: Data?) throws -> URLRequest {
-        guard PostBody.valid(body), jpeg.map(MediaLimit.isJPEG) != false else { throw PostFailure.invalidInput }
+    func publishRequest(area: Area, body: String, images: [Data]) throws -> URLRequest {
+        guard PostBody.valid(body), MediaLimit.valid(images) else { throw PostFailure.invalidInput }
         let body = PostBody.normalize(body)
         var result = try request(url: origin.posts())
         result.httpMethod = "POST"
-        if let jpeg {
+        if !images.isEmpty {
             let boundary = "Elephant-\(UUID().uuidString)"
             result.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
             var encoded = Data()
             func append(_ string: String) { encoded.append(contentsOf: string.utf8) }
             append("--\(boundary)\r\nContent-Disposition: form-data; name=\"area\"\r\n\r\n\(area.rawValue)\r\n")
             append("--\(boundary)\r\nContent-Disposition: form-data; name=\"body\"\r\n\r\n\(body)\r\n")
-            append("--\(boundary)\r\nContent-Disposition: form-data; name=\"image\"; filename=\"image.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
-            encoded.append(jpeg)
-            append("\r\n--\(boundary)--\r\n")
+            for (index, jpeg) in images.enumerated() {
+                append("--\(boundary)\r\nContent-Disposition: form-data; name=\"images\"; filename=\"image-\(index).jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
+                encoded.append(jpeg)
+                append("\r\n")
+            }
+            append("--\(boundary)--\r\n")
             result.httpBody = encoded
         } else {
             result.setValue("application/json", forHTTPHeaderField: "Content-Type")

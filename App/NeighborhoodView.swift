@@ -22,7 +22,7 @@ struct NeighborhoodView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var draft = ""
-    @State private var draftPhoto: Data?
+    @State private var draftPhotos: [Data] = []
     @State private var uncertainAreas: Set<Area> = []
     @State private var retryAfter: Date?
 
@@ -54,7 +54,7 @@ struct NeighborhoodView: View {
                         ForEach(posts) { post in
                             PostRow(post: post, store: store).padding(.horizontal, 20).padding(.vertical, 15)
                             Divider().padding(.leading, 20)
-                        }
+                        }.id(sourceRevision)
                     }
                 }.frame(maxWidth: 620)
             }
@@ -95,7 +95,7 @@ struct NeighborhoodView: View {
                     activeSheet = nil
                 }
                 case .composer:
-                    Composer(area: area, source: store, draft: $draft, jpeg: $draftPhoto,
+                    Composer(area: area, source: store, draft: $draft, images: $draftPhotos,
                              uncertain: uncertainBinding(area), retryAfter: $retryAfter) { newPost in
                         posts.removeAll { $0.id == newPost.id }
                         posts.insert(newPost, at: 0)
@@ -150,8 +150,6 @@ struct NeighborhoodView: View {
 private struct PostRow: View {
     let post: Post
     let store: any PostStore
-    @State private var photo: UIImage?
-
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 8) {
@@ -162,13 +160,69 @@ private struct PostRow: View {
                 Text(post.createdAt, style: .relative).font(.caption).foregroundStyle(.secondary)
             }
             Text(verbatim: post.body).font(.body).frame(maxWidth: .infinity, alignment: .leading)
-            if let photo {
-                Image(uiImage: photo).resizable().scaledToFit().frame(maxHeight: 240)
-                    .clipShape(RoundedRectangle(cornerRadius: 10)).accessibilityLabel("글에 첨부된 사진")
+            if !post.attachmentPaths.isEmpty {
+                PostGallery(post: post, store: store)
+                    .id(post.attachmentPaths)
             }
-        }.task(id: post.imagePath) {
-            guard let bytes = try? await store.image(for: post), !Task.isCancelled else { return }
-            photo = PickerPhoto.display(bytes)
+        }
+    }
+}
+
+private struct PostGallery: View {
+    let post: Post
+    let store: any PostStore
+    @State private var page = 0
+
+    private var count: Int { post.attachmentPaths.count }
+
+    var body: some View {
+        if count == 1 {
+            PostPhoto(post: post, store: store, index: 0).frame(height: 230)
+        } else {
+            TabView(selection: $page) {
+                ForEach(0..<count, id: \.self) { index in
+                    PostPhoto(post: post, store: store, index: index).tag(index)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: 230)
+            .overlay(alignment: .bottomTrailing) {
+                Text("\(page + 1)/\(count)").font(.caption.monospacedDigit().weight(.semibold))
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .foregroundStyle(.white).background(.black.opacity(0.72), in: Capsule())
+                    .padding(8).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct PostPhoto: View {
+    let post: Post
+    let store: any PostStore
+    let index: Int
+    @State private var photo: UIImage?
+    @State private var loading = true
+
+    var body: some View {
+        ZStack {
+            Color(uiColor: .secondarySystemBackground)
+            if let photo {
+                Image(uiImage: photo).resizable().scaledToFit()
+                    .accessibilityLabel("첨부 사진 \(index + 1)/\(post.attachmentPaths.count)")
+            } else if loading {
+                ProgressView().accessibilityLabel("사진 불러오는 중")
+            } else {
+                Label("사진을 불러오지 못했어요", systemImage: "photo")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .task {
+            guard loading else { return }
+            let bytes = try? await store.image(for: post, at: index)
+            guard !Task.isCancelled else { return }
+            photo = bytes.flatMap(PickerPhoto.display)
+            loading = false
         }
     }
 }

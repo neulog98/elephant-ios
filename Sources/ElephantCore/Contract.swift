@@ -23,13 +23,19 @@ public struct Post: Codable, Identifiable, Sendable {
     public let body: String
     public let createdAt: Date
     public let imagePath: String?
+    public let imagePaths: [String]?
+    public var attachmentPaths: [String] {
+        if let imagePaths { return Array(imagePaths.prefix(MediaLimit.count)) }
+        return imagePath.map { [$0] } ?? []
+    }
     enum CodingKeys: String, CodingKey {
         case id, area, authorName, body, createdAt
         case imagePath = "image_path"
+        case imagePaths = "image_paths"
     }
-    init(id: String, area: Area, authorName: String, body: String, createdAt: Date, imagePath: String?) {
+    init(id: String, area: Area, authorName: String, body: String, createdAt: Date, imagePath: String?, imagePaths: [String]? = nil) {
         self.id = id; self.area = area; self.authorName = authorName; self.body = body
-        self.createdAt = createdAt; self.imagePath = imagePath
+        self.createdAt = createdAt; self.imagePath = imagePath; self.imagePaths = imagePaths
     }
 }
 
@@ -39,8 +45,8 @@ public enum PostFailure: Error, Equatable, Sendable {
 
 public protocol PostStore: Sendable {
     func feed(_ area: Area) async throws -> [Post]
-    func publish(area: Area, body: String, jpeg: Data?) async throws -> Post
-    func image(for post: Post) async throws -> Data?
+    func publish(area: Area, body: String, images: [Data]) async throws -> Post
+    func image(for post: Post, at index: Int) async throws -> Data?
 }
 
 public enum ContractJSON {
@@ -61,7 +67,7 @@ public enum ContractJSON {
 
 public actor DemoPosts: PostStore {
     private var rows: [Post]
-    private var photos = [String: Data]()
+    private var photos = [String: [Data]]()
     public init(now: Date = Date()) {
         rows = [
             Post(id: "demo-003", area: .sillim, authorName: "도림천집",
@@ -76,22 +82,30 @@ public actor DemoPosts: PostStore {
         ]
     }
     public func feed(_ area: Area) async throws -> [Post] { Array(rows.lazy.filter { $0.area == area }.prefix(20)) }
-    public func publish(area: Area, body: String, jpeg: Data?) async throws -> Post {
-        guard PostBody.valid(body), jpeg.map(MediaLimit.isJPEG) != false else { throw PostFailure.invalidInput }
+    public func publish(area: Area, body: String, images: [Data]) async throws -> Post {
+        guard PostBody.valid(body), MediaLimit.valid(images) else { throw PostFailure.invalidInput }
         let id = UUID().uuidString.lowercased()
         let post = Post(id: id, area: area, authorName: "나", body: PostBody.normalize(body),
-                        createdAt: Date(), imagePath: jpeg == nil ? nil : "/posts/\(id)/image")
+                        createdAt: Date(), imagePath: images.isEmpty ? nil : "/posts/\(id)/image",
+                        imagePaths: images.indices.map { "/posts/\(id)/images/\($0)" })
         rows.insert(post, at: 0)
-        photos[id] = jpeg
+        photos[id] = images
         let old = rows.filter { $0.area == area }.dropFirst(20).map(\.id)
         rows.removeAll { old.contains($0.id) }
         for id in old { photos.removeValue(forKey: id) }
         return post
     }
-    public func image(for post: Post) async throws -> Data? { photos[post.id] }
+    public func image(for post: Post, at index: Int) async throws -> Data? {
+        guard let images = photos[post.id], images.indices.contains(index) else { return nil }
+        return images[index]
+    }
 }
 
 public enum MediaLimit {
+    public static let count = 3
+    public static func valid(_ images: [Data]) -> Bool {
+        images.count <= count && images.allSatisfy(isJPEG)
+    }
     public static let bytes = 2 * 1024 * 1024
     public static func isJPEG(_ data: Data) -> Bool {
         (4...bytes).contains(data.count) && data.starts(with: [0xff, 0xd8, 0xff])
